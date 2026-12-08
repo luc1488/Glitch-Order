@@ -1,0 +1,1393 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLITCH: Order</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ overflow:hidden;background:#03030a;color:white;
+ font-family:Arial,sans-serif;
+}
+canvas{display:block}
+#intro{
+ position:fixed;inset:0;z-index:20;
+ display:flex;align-items:center;justify-content:center;
+ flex-direction:column;text-align:center;
+ background:radial-gradient(ellipse,#18052d,#03030a 70%);
+}
+#intro h1{
+ font-size:clamp(45px,10vw,110px);
+ letter-spacing:12px;
+ text-shadow:0 0 25px #9b00ff,0 0 80px #6500ff;
+}
+#intro p{color:#aaa;letter-spacing:5px;margin:15px}
+#start{
+ margin-top:30px;padding:18px 45px;
+ color:white;background:#6000a8;
+ border:1px solid #bc64ff;
+ letter-spacing:3px;cursor:pointer;
+}
+#start:hover{background:#a000ff}
+#hud{
+ display:none;position:fixed;inset:0;
+ z-index:5;pointer-events:none;
+}
+#top{
+ display:flex;justify-content:space-between;
+ padding:25px;gap:20px;
+}
+.panel{width:280px}
+.label{font-size:11px;letter-spacing:3px;color:#aaa;margin-bottom:8px}
+.bar{height:13px;background:#252334;border:1px solid #777}
+.fill{height:100%;width:100%}
+#playerBar{background:#00eaff}
+#bossBar{background:#ff164e}
+#bossPanel{width:45%;text-align:center}
+#bossPanel .bar{height:17px}
+#bossName{letter-spacing:5px;font-size:19px;margin-bottom:8px}
+#message{
+ position:absolute;top:25%;width:100%;
+ text-align:center;letter-spacing:5px;
+ font-size:15px;text-shadow:0 0 20px #9d00ff;
+}
+#bottom{
+ position:absolute;bottom:25px;left:25px;right:25px;
+ display:flex;justify-content:space-between;align-items:end;
+}
+#abilities{display:flex;gap:8px}
+.ability{
+ width:65px;height:65px;background:#101020dd;
+ border:1px solid #666;display:flex;
+ flex-direction:column;align-items:center;
+ justify-content:center;font-size:10px;gap:5px;
+}
+.ability b{font-size:19px;color:#00eaff}
+#hint{text-align:right;color:#aaa;font-size:11px;line-height:2}
+#crosshair{
+ position:absolute;left:50%;top:50%;
+ transform:translate(-50%,-50%);
+ color:#00eaff;font-size:23px;
+}
+#cracks{
+ position:fixed;inset:0;z-index:15;
+ opacity:0;pointer-events:none;
+ background:
+ linear-gradient(40deg,transparent 49%,white 49.4%,transparent 50%),
+ linear-gradient(130deg,transparent 49%,white 49.4%,transparent 50%),
+ linear-gradient(170deg,transparent 49%,white 49.4%,transparent 50%);
+}
+#cracks.active{animation:break .9s forwards}
+@keyframes break{
+ 0%{opacity:0;transform:scale(1)}
+ 20%{opacity:1}
+ 100%{opacity:0;transform:scale(1.5)}
+}
+#bossIntro{
+ display:none;position:fixed;inset:0;z-index:12;
+ align-items:center;justify-content:center;
+ flex-direction:column;text-align:center;
+ pointer-events:none;
+}
+#bossIntro h1{
+ font-size:clamp(35px,8vw,90px);
+ color:#ff164e;text-shadow:0 0 40px red;
+ letter-spacing:7px;
+}
+#bossIntro p{letter-spacing:5px;margin-top:20px}
+#ending{
+ display:none;position:fixed;inset:0;z-index:30;
+ background:#03030af5;align-items:center;
+ justify-content:center;flex-direction:column;
+}
+#ending h1{font-size:60px}
+#ending button{
+ margin-top:25px;padding:15px 35px;
+ background:#7000ff;color:white;border:0;
+}
+</style>
+</head>
+
+<body>
+
+<div id="intro">
+ <h1>GLITCH</h1>
+ <p>THE LAST PIXEL</p>
+ <p>A VERY UNNECESSARY COSMIC CONFLICT</p>
+ <button id="start" onclick="window.startGame()">ENTER THE NIGHTMARE</button>
+</div>
+
+<div id="cracks"></div>
+
+<div id="bossIntro">
+ <h1>THE SAUCE GOD</h1>
+ <p>YOU FORGOT THE SAUCE.</p>
+</div>
+
+<div id="hud">
+ <div id="top">
+  <div class="panel">
+   <div class="label">PLAYER // PIXEL</div>
+   <div class="bar"><div class="fill" id="playerBar"></div></div>
+   <div class="label" id="hpText">100 / 100</div>
+  </div>
+
+  <div id="bossPanel">
+   <div id="bossName">THE SAUCE GOD</div>
+   <div class="bar"><div class="fill" id="bossBar"></div></div>
+   <div class="label" id="bossHpText">1000 / 1000</div>
+  </div>
+ </div>
+
+ <div id="message">THE UNIVERSE IS WATCHING</div>
+ <div id="crosshair">+</div>
+
+ <div id="bottom">
+  <div id="abilities">
+   <div class="ability"><b>Q</b>BLAST</div>
+   <div class="ability"><b>E</b>REALITY</div>
+   <div class="ability"><b>SHIFT</b>DASH</div>
+   <div class="ability"><b>ПКМ</b>PARRY</div>
+  </div>
+  <div id="hint">
+   WASD — MOVE<br>
+   SPACE — JUMP<br>
+   LMB — ATTACK<br>
+   Q — BLAST<br>
+   E — ULTIMATE
+  </div>
+ </div>
+</div>
+
+<div id="ending">
+ <h1 id="endingTitle">VICTORY</h1>
+ <p id="endingText"></p>
+ <button onclick="location.reload()">PLAY AGAIN</button>
+</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+ }
+}
+window.startGame = startGame;
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+// =================================
+// PART 1: WORLD AND SCENE
+// PART 2 AND 3 WILL CONTINUE HERE
+// =================================
+
+const $ = id => document.getElementById(id);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03030a);
+scene.fog = new THREE.FogExp2(0x080515,0.009);
+
+const camera = new THREE.PerspectiveCamera(
+ 65,innerWidth/innerHeight,.1,300
+);
+
+const renderer = new THREE.WebGLRenderer({
+ antialias:true,
+ powerPreference:"high-performance"
+});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.3;
+document.body.appendChild(renderer.domElement);
+
+// LIGHTING
+
+scene.add(new THREE.HemisphereLight(
+ 0x7777ff,0x110018,1.8
+));
+
+const sun=new THREE.DirectionalLight(0xb7aaff,3);
+sun.position.set(-10,20,10);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+const redLight=new THREE.PointLight(0xff003c,100,45);
+redLight.position.set(0,12,-12);
+scene.add(redLight);
+
+const blueLight=new THREE.PointLight(0x004cff,50,30);
+blueLight.position.set(10,6,10);
+scene.add(blueLight);
+
+// MATERIALS
+
+function material(color,emissive=0,metalness=.2,roughness=.6){
+ return new THREE.MeshStandardMaterial({
+  color,emissive,metalness,roughness
+ });
+}
+
+// ARENA
+
+const floor=new THREE.Mesh(
+ new THREE.CircleGeometry(24,96),
+ material(0x10101e,0x100022,.7,.4)
+);
+floor.rotation.x=-Math.PI/2;
+floor.receiveShadow=true;
+scene.add(floor);
+
+const grid=new THREE.GridHelper(
+ 48,48,0x6510ad,0x282044
+);
+grid.position.y=.03;
+scene.add(grid);
+
+const ring=new THREE.Mesh(
+ new THREE.TorusGeometry(17,.13,8,120),
+ material(0x7000ff,0x6500ff)
+);
+ring.rotation.x=Math.PI/2;
+ring.position.y=.12;
+scene.add(ring);
+
+// ROCKS
+
+for(let i=0;i<45;i++){
+ const a=Math.random()*Math.PI*2;
+ const r=18+Math.random()*9;
+
+ const rock=new THREE.Mesh(
+  new THREE.DodecahedronGeometry(.5+Math.random()*2),
+  material(0x20102e)
+ );
+ rock.position.set(
+  Math.cos(a)*r,
+  Math.random()*2-.5,
+  Math.sin(a)*r
+ );
+ rock.rotation.set(
+  Math.random()*3,
+  Math.random()*3,
+  Math.random()*3
+ );
+ rock.castShadow=true;
+ scene.add(rock);
+}
+
+// STARS
+
+const starGeometry=new THREE.BufferGeometry();
+const positions=[];
+
+for(let i=0;i<1800;i++){
+ positions.push(
+  (Math.random()-.5)*180,
+  Math.random()*100-10,
+  (Math.random()-.5)*180
+ );
+}
+
+starGeometry.setAttribute(
+ "position",
+ new THREE.Float32BufferAttribute(positions,3)
+);
+
+scene.add(new THREE.Points(
+ starGeometry,
+ new THREE.PointsMaterial({color:0xbabaff,size:.15})
+));
+
+// DECORATIVE DISTANT PLANETS
+
+for(let i=0;i<8;i++){
+ const planet=new THREE.Mesh(
+  new THREE.SphereGeometry(2+Math.random()*4,20,16),
+  material(
+   [0x231047,0x142b54,0x43152e][i%3],
+   [0x120027,0x001133,0x220011][i%3]
+  )
+ );
+ const a=i/8*Math.PI*2;
+ planet.position.set(
+  Math.cos(a)*65,
+  10+Math.random()*35,
+  Math.sin(a)*65
+ );
+ scene.add(planet);
+}
+
+// PLAYER PLACEHOLDER
+
+const player=new THREE.Group();
+scene.add(player);
+player.position.set(0,0,10);
+
+const playerBody=new THREE.Mesh(
+ new THREE.CapsuleGeometry(.42,.9,6,12),
+ material(0x151b35,0x001b55,.7,.25)
+);
+playerBody.position.y=1;
+playerBody.castShadow=true;
+player.add(playerBody);
+
+const playerGlow=new THREE.Mesh(
+ new THREE.SphereGeometry(.15,12,12),
+ material(0x00eaff,0x00cfff)
+);
+playerGlow.position.set(0,1.65,-.1);
+player.add(playerGlow);
+
+const sword=new THREE.Mesh(
+ new THREE.BoxGeometry(.12,1.5,.12),
+ material(0x00dfff,0x00cfff,.8,.1)
+);
+sword.position.set(.65,1,.1);
+sword.rotation.z=-.35;
+player.add(sword);
+
+// GLOBAL GAME VARIABLES
+// PART 2 WILL USE THESE
+
+let hp=100;
+let maxHp=100;
+let energy=100;
+let attackCooldown=0;
+let dashCooldown=0;
+let blastCooldown=0;
+let ultCooldown=0;
+let parryTime=0;
+let parryCooldown=0;
+let jumpVelocity=0;
+let grounded=true;
+let gameStarted=false;
+let gameOver=false;
+let phase=1;
+let bossHP=1000;
+let maxBossHP=1000;
+let bossState="idle";
+let bossTimer=3;
+let hitFlash=0;
+let invincible=0;
+let shake=0;
+let slowmo=1;
+let fightTime=0;
+
+const keys={};
+let mouseDown=false;
+let cameraAngle=0;
+let cameraPitch=.12;
+
+// HUD UPDATE
+
+function updateHUD(){
+ $("playerBar").style.width=(hp/maxHp*100)+"%";
+ $("hpText").textContent=Math.ceil(hp)+" / "+maxHp;
+ $("bossBar").style.width=(bossHP/maxBossHP*100)+"%";
+ $("bossHpText").textContent=Math.ceil(bossHP)+" / "+maxBossHP;
+}
+
+// START BUTTON
+
+function startGame(){
+ if(gameStarted)return;
+ gameStarted=true;
+ $("intro").style.opacity=0;
+ $("intro").style.transition="opacity 1s";
+
+ setTimeout(()=>$("intro").style.display="none",1000);
+ $("hud").style.display="block";
+ $("cracks").classList.add("active");
+
+ setTimeout(()=>{
+  $("bossIntro").style.display="flex";
+ },400);
+
+ setTimeout(()=>{
+  $("bossIntro").style.display="none";
+ },2800);
+
+ renderer.domElement.requestPointerLock();
+}
+
+$("start").addEventListener("click",startGame);
+
+// RESIZE
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+
+
+// END OF PART 1
+// WAIT FOR PART 2 AND PART 3
+
+// ==========================================
+// PART 2: COMBAT SYSTEM & PLAYER CONTROLS
+// ==========================================
+
+// PARTICLE SYSTEM
+
+const particles = [];
+
+function burst(pos,color,count=25,power=8){
+ for(let i=0;i<count;i++){
+  const mesh=new THREE.Mesh(
+   new THREE.SphereGeometry(.06+Math.random()*.08,6,6),
+   new THREE.MeshBasicMaterial({color})
+  );
+  mesh.position.copy(pos);
+  scene.add(mesh);
+
+  particles.push({
+   mesh,
+   velocity:new THREE.Vector3(
+    (Math.random()-.5)*power,
+    Math.random()*power,
+    (Math.random()-.5)*power
+   ),
+   life:1+Math.random()
+  });
+ }
+}
+
+function shockwave(position,color=0xff003c){
+ const mesh=new THREE.Mesh(
+  new THREE.TorusGeometry(1,.12,8,64),
+  new THREE.MeshBasicMaterial({
+   color,transparent:true
+  })
+ );
+ mesh.rotation.x=Math.PI/2;
+ mesh.position.copy(position);
+ scene.add(mesh);
+
+ particles.push({
+  mesh,
+  velocity:new THREE.Vector3(),
+  life:1.2,
+  ring:true
+ });
+}
+
+// INPUT
+
+addEventListener("keydown",e=>{
+ keys[e.code]=true;
+ if(e.code==="Space")e.preventDefault();
+});
+
+addEventListener("keyup",e=>{
+ keys[e.code]=false;
+});
+
+renderer.domElement.addEventListener("click",()=>{
+ if(gameStarted && document.pointerLockElement!==renderer.domElement){
+  renderer.domElement.requestPointerLock();
+ }
+});
+
+document.addEventListener("mousemove",e=>{
+ if(document.pointerLockElement===renderer.domElement){
+  cameraAngle-=e.movementX*.003;
+  cameraPitch=Math.max(
+   -.3,
+   Math.min(.65,cameraPitch-e.movementY*.002)
+  );
+ }
+});
+
+addEventListener("mousedown",e=>{
+ if(e.button===0)mouseDown=true;
+ if(e.button===2)doParry();
+});
+
+addEventListener("mouseup",e=>{
+ if(e.button===0)mouseDown=false;
+});
+
+addEventListener("contextmenu",e=>e.preventDefault());
+
+// PLAYER DAMAGE
+
+function damagePlayer(amount){
+ if(invincible>0||gameOver)return;
+
+ hp=Math.max(0,hp-amount);
+ invincible=1;
+ shake=1;
+
+ burst(
+  player.position.clone().add(new THREE.Vector3(0,1,0)),
+  0x00eaff,12,4
+ );
+
+ updateHUD();
+
+ if(hp<=0)endGame(false);
+}
+
+// BOSS DAMAGE
+
+function damageBoss(amount){
+ if(gameOver)return;
+
+ bossHP=Math.max(0,bossHP-amount);
+ hitFlash=.2;
+ shake=.35;
+
+ if(typeof boss!=="undefined"){
+  burst(
+   boss.position.clone().add(new THREE.Vector3(0,9,1)),
+   0xff164e,18,5
+  );
+ }
+
+ updateHUD();
+
+ if(bossHP<=0){
+  endGame(true);
+  return;
+ }
+
+ if(bossHP<maxBossHP*.66&&phase===1){
+  phase=2;
+  bossState="phase";
+  bossTimer=3;
+  $("message").textContent="REALITY IS BREAKING";
+ }
+
+ if(bossHP<maxBossHP*.32&&phase===2){
+  phase=3;
+  bossState="phase";
+  bossTimer=3;
+  $("message").textContent="ABSOLUTE SAUCE";
+ }
+}
+
+// BASIC ATTACK
+
+function attack(){
+ if(attackCooldown>0||gameOver)return;
+
+ attackCooldown=.45;
+
+ sword.rotation.x=-1.6;
+
+ setTimeout(()=>{
+  sword.rotation.x=0;
+ },180);
+
+ const distance=player.position.distanceTo(boss.position);
+
+ if(distance<14){
+  damageBoss(24);
+  burst(
+   boss.position.clone().add(new THREE.Vector3(0,9,1)),
+   0x00eaff,15,6
+  );
+ }
+}
+
+// ENERGY BLAST Q
+
+function blast(){
+ if(blastCooldown>0||energy<20||gameOver)return;
+
+ blastCooldown=2;
+ energy-=20;
+
+ const direction=new THREE.Vector3(
+  Math.sin(cameraAngle),
+  0,
+  -Math.cos(cameraAngle)
+ );
+
+ const orb=new THREE.Mesh(
+  new THREE.SphereGeometry(.4,16,16),
+  new THREE.MeshBasicMaterial({color:0x00eaff})
+ );
+
+ orb.position.copy(
+  player.position.clone().add(new THREE.Vector3(0,1.4,0))
+ );
+
+ scene.add(orb);
+
+ const light=new THREE.PointLight(0x00dfff,10,5);
+ scene.add(light);
+
+ let travel=0;
+
+ function fly(){
+  if(!gameStarted||gameOver){
+   scene.remove(orb);
+   scene.remove(light);
+   return;
+  }
+
+  orb.position.addScaledVector(direction,.8);
+  light.position.copy(orb.position);
+  travel+=.8;
+
+  const target=boss.position.clone().add(
+   new THREE.Vector3(0,10,0)
+  );
+
+  if(orb.position.distanceTo(target)<5){
+   damageBoss(65);
+   burst(orb.position,0x00ffff,35,8);
+   scene.remove(orb);
+   scene.remove(light);
+   return;
+  }
+
+  if(travel<35){
+   requestAnimationFrame(fly);
+  }else{
+   scene.remove(orb);
+   scene.remove(light);
+  }
+ }
+
+ fly();
+}
+
+// PERFECT PARRY
+
+function doParry(){
+ if(parryCooldown>0||gameOver)return;
+
+ parryTime=.4;
+ parryCooldown=.9;
+
+ $("message").textContent="PARRY!";
+ $("message").style.color="#00ffff";
+
+ burst(
+  player.position.clone().add(new THREE.Vector3(0,1,0)),
+  0x00ffff,12,3
+ );
+
+ setTimeout(()=>{
+  if(gameStarted){
+   $("message").style.color="white";
+  }
+ },450);
+}
+
+// ULTIMATE E
+
+function ultimate(){
+ if(ultCooldown>0||energy<60||gameOver)return;
+
+ ultCooldown=12;
+ energy-=60;
+
+ slowmo=.25;
+ shake=1.5;
+
+ $("message").textContent="REALITY BREAK!";
+ $("message").style.color="#bc6aff";
+
+ burst(
+  player.position.clone().add(new THREE.Vector3(0,1,0)),
+  0xa000ff,100,15
+ );
+
+ shockwave(player.position.clone(),0x9c00ff);
+
+ damageBoss(150);
+
+ setTimeout(()=>{
+  slowmo=1;
+ },1100);
+}
+
+// PLAYER MOVEMENT
+
+function updatePlayer(dt){
+
+ const forward=new THREE.Vector3(
+  Math.sin(cameraAngle),0,-Math.cos(cameraAngle)
+ );
+
+ const right=new THREE.Vector3(
+  Math.cos(cameraAngle),0,Math.sin(cameraAngle)
+ );
+
+ const movement=new THREE.Vector3();
+
+ if(keys.KeyW)movement.add(forward);
+ if(keys.KeyS)movement.sub(forward);
+ if(keys.KeyD)movement.add(right);
+ if(keys.KeyA)movement.sub(right);
+
+ if(movement.length()>0){
+  movement.normalize();
+
+  player.position.addScaledVector(
+   movement,dt*9
+  );
+
+  player.rotation.y=Math.atan2(
+   movement.x,movement.z
+  );
+ }
+
+ // DASH
+
+ if(
+  (keys.ShiftLeft||keys.ShiftRight)&&
+  dashCooldown<=0
+ ){
+  dashCooldown=1.3;
+
+  player.position.addScaledVector(forward,5);
+
+  invincible=.45;
+
+  burst(player.position.clone(),0x00eaff,15,5);
+ }
+
+ // JUMP
+
+ if(keys.Space&&grounded){
+  jumpVelocity=8;
+  grounded=false;
+ }
+
+ jumpVelocity-=20*dt;
+ player.position.y+=jumpVelocity*dt;
+
+ if(player.position.y<=0){
+  player.position.y=0;
+  jumpVelocity=0;
+  grounded=true;
+ }
+
+ // ARENA BOUNDARY
+
+ const distance=Math.sqrt(
+  player.position.x**2+player.position.z**2
+ );
+
+ if(distance>21){
+  player.position.multiplyScalar(21/distance);
+ }
+
+ // ACTIONS
+
+ if(mouseDown)attack();
+ if(keys.KeyQ)blast();
+ if(keys.KeyE)ultimate();
+
+ // COOLDOWNS
+
+ attackCooldown=Math.max(0,attackCooldown-dt);
+ dashCooldown=Math.max(0,dashCooldown-dt);
+ blastCooldown=Math.max(0,blastCooldown-dt);
+ ultCooldown=Math.max(0,ultCooldown-dt);
+ parryCooldown=Math.max(0,parryCooldown-dt);
+ parryTime=Math.max(0,parryTime-dt);
+ invincible=Math.max(0,invincible-dt);
+
+ energy=Math.min(100,energy+dt*5);
+}
+
+// CAMERA
+
+function updateCamera(dt){
+
+ const distance=9;
+
+ const target=new THREE.Vector3(
+  player.position.x+Math.sin(cameraAngle)*distance,
+  player.position.y+5-cameraPitch*3,
+  player.position.z+Math.cos(cameraAngle)*distance
+ );
+
+ camera.position.lerp(target,Math.min(1,dt*5));
+
+ const look=new THREE.Vector3(
+  player.position.x,
+  player.position.y+2,
+  player.position.z-4
+ );
+
+ camera.lookAt(look);
+}
+
+// PARTICLES UPDATE
+
+function updateParticles(dt){
+
+ for(let i=particles.length-1;i>=0;i--){
+
+  const p=particles[i];
+
+  p.life-=dt;
+
+  if(p.ring){
+
+   p.mesh.scale.multiplyScalar(1+dt*5);
+   p.mesh.material.opacity=Math.max(0,p.life);
+   p.mesh.material.transparent=true;
+
+  }else{
+
+   p.velocity.y-=9*dt;
+
+   p.mesh.position.addScaledVector(
+    p.velocity,dt
+   );
+
+   p.mesh.material.transparent=true;
+   p.mesh.material.opacity=Math.max(0,p.life);
+  }
+
+  if(p.life<=0){
+
+   scene.remove(p.mesh);
+
+   p.mesh.geometry.dispose();
+   p.mesh.material.dispose();
+
+   particles.splice(i,1);
+  }
+ }
+}
+
+// SCREEN EFFECTS
+
+function updateEffects(dt){
+
+ if(shake>0){
+
+  camera.position.x+=(Math.random()-.5)*shake;
+  camera.position.y+=(Math.random()-.5)*shake;
+
+  shake=Math.max(0,shake-dt*2);
+ }
+
+ if(hitFlash>0){
+  hitFlash-=dt;
+ }
+}
+
+// END OF PART 2
+// PART 3 WILL ADD THE BOSS AI AND FINAL GAME LOOP
+
+
+// ==========================================
+// PART 3: THE SAUCE GOD
+// FINAL BOSS, AI, PHASES AND GAME LOOP
+// ==========================================
+
+// BOSS MATERIALS
+
+const bossDark = material(0x17091f,0x41001c,.6,.3);
+const bossArmor = material(0x32102e,0x8b002e,.8,.25);
+const bossCore = material(0xff164e,0xff002b,.4,.15);
+const bossGold = material(0x8c4c16,0x8a2700,.8,.25);
+
+// BOSS GROUP
+
+const boss = new THREE.Group();
+scene.add(boss);
+boss.position.set(0,0,-13);
+
+function bossSphere(parent,x,y,z,sx,sy,sz,mat){
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(1,24,20),
+  mat
+ );
+ mesh.position.set(x,y,z);
+ mesh.scale.set(sx,sy,sz);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+// BODY
+
+bossSphere(boss,0,8,0,2.1,3.5,1.25,bossDark);
+bossSphere(boss,0,9,1,1.5,2,.5,bossArmor);
+bossSphere(boss,0,8.5,1.52,.7,1.4,.18,bossCore);
+
+// HEAD
+
+bossSphere(boss,0,12,0,1.55,1.7,1.3,bossDark);
+bossSphere(boss,0,12.1,1.05,.85,.6,.4,bossArmor);
+
+// EYES
+
+const bossEyes=[];
+
+for(const x of [-.65,.65]){
+ const eye=bossSphere(
+  boss,x,12.3,1.42,.28,.23,.18,bossCore
+ );
+ bossEyes.push(eye);
+}
+
+// CROWN
+
+for(let i=0;i<9;i++){
+ const a=i/9*Math.PI*2;
+
+ const horn=new THREE.Mesh(
+  new THREE.ConeGeometry(.25,2.2,8),
+  bossGold
+ );
+
+ horn.position.set(
+  Math.cos(a)*1.25,
+  13.4,
+  Math.sin(a)*.8
+ );
+
+ horn.rotation.z=-Math.cos(a)*.5;
+ horn.castShadow=true;
+ boss.add(horn);
+}
+
+// ARMS
+
+const arms=[];
+
+for(const side of [-1,1]){
+ const arm=new THREE.Group();
+ arm.position.set(side*2,10,0);
+ boss.add(arm);
+
+ bossSphere(
+  arm,side*.9,-1,0,.8,1.7,.8,bossDark
+ );
+
+ bossSphere(
+  arm,side*1.8,-2.6,.1,.65,1.5,.65,bossArmor
+ );
+
+ bossSphere(
+  arm,side*2,-4,.3,.9,.85,.9,bossDark
+ );
+
+ for(let i=0;i<3;i++){
+  bossSphere(
+   arm,
+   side*(1.5+i*.35),
+   -4.6,
+   -.1,
+   .2,.9,.2,
+   bossGold
+  );
+ }
+
+ arms.push(arm);
+}
+
+// THREE PLANETS
+
+const planets=[];
+const planetColors=[0x5c153e,0x182d73,0x73511b];
+
+for(let i=0;i<3;i++){
+
+ const group=new THREE.Group();
+
+ const radius=2.8+i*.55;
+
+ const planet=new THREE.Mesh(
+  new THREE.SphereGeometry(radius,32,24),
+  material(planetColors[i],planetColors[i],.7,.5)
+ );
+
+ group.add(planet);
+
+ const aura=new THREE.Mesh(
+  new THREE.TorusGeometry(radius*1.3,.06,8,64),
+  material(0xff164e,0xff0033)
+ );
+
+ aura.rotation.x=.8;
+ group.add(aura);
+
+ // Decorative planet ring
+ const secondRing=new THREE.Mesh(
+  new THREE.TorusGeometry(radius*1.5,.035,6,64),
+  material(0x9b5aff,0x5000ff)
+ );
+
+ secondRing.rotation.set(1.2,.3,.4);
+ group.add(secondRing);
+
+ group.position.set(
+  (i-1)*3.7,
+  16+i*3.5,
+  -1
+ );
+
+ boss.add(group);
+ planets.push(group);
+}
+
+// BOSS SHADOW AURA
+
+const bossAura=new THREE.PointLight(
+ 0xff003c,80,35
+ );
+
+bossAura.position.set(0,10,0);
+boss.add(bossAura);
+
+// BOSS HEALTH
+
+bossHP=1000;
+maxBossHP=1000;
+
+// BOSS AI
+
+let bossAttackNumber=0;
+
+function bossAttack(){
+
+ if(bossState!=="idle")return;
+
+ bossState="windup";
+ bossTimer=1.5;
+
+ $("message").textContent="INCOMING ATTACK!";
+ $("message").style.color="#ff164e";
+
+ // Visual warning
+ shockwave(
+  new THREE.Vector3(
+   player.position.x,.2,player.position.z
+  ),
+  0xff003c
+ );
+}
+
+function updateBoss(dt){
+
+ const time=performance.now()*.001;
+
+ // BOSS ANIMATION
+
+ boss.rotation.y=Math.sin(time*.4)*.12;
+
+ boss.position.y=
+  Math.sin(time*1.2)*.25;
+
+ bossEyes.forEach(eye=>{
+  eye.material.emissiveIntensity=
+   1.2+Math.sin(time*5)*.6;
+ });
+
+ // ARM IDLE ANIMATION
+
+ arms.forEach((arm,i)=>{
+  if(bossState==="idle"){
+   arm.rotation.x=Math.sin(time*1.5+i)*.08;
+  }
+ });
+
+ // PLANET ORBITS
+
+ planets.forEach((planet,i)=>{
+  planet.rotation.y+=dt*(.2+i*.1);
+  planet.rotation.x+=dt*.1;
+ });
+
+ // PHASE 3 EFFECT
+
+ if(phase===3){
+  bossAura.intensity=140+Math.sin(time*8)*30;
+  bossEyes.forEach(e=>{
+   e.material.emissiveIntensity=3;
+  });
+ }else{
+  bossAura.intensity=80;
+ }
+
+ bossTimer-=dt;
+
+ // TRANSFORMATION
+
+ if(bossState==="phase"){
+
+  if(bossTimer<=0){
+
+   bossState="idle";
+   bossTimer=2;
+
+   burst(
+    boss.position.clone().add(
+     new THREE.Vector3(0,12,0)
+    ),
+    0xff003c,80,12
+   );
+
+   shake=1.5;
+  }
+
+  return;
+ }
+
+ // IDLE
+
+ if(bossState==="idle"){
+
+  if(bossTimer<=0){
+   bossAttack();
+  }
+ }
+
+ // WINDUP
+
+ if(bossState==="windup"){
+
+  arms[1].rotation.x=-.8;
+
+  if(bossTimer<=0){
+
+   bossState="slam";
+   bossTimer=.55;
+   bossAttackNumber++;
+
+   // BIG SLAM
+
+   shockwave(
+    new THREE.Vector3(
+     player.position.x,.2,player.position.z
+    ),
+    0xff003c
+   );
+
+   shockwave(
+    new THREE.Vector3(
+     player.position.x,.3,player.position.z
+    ),
+    0xffaa00
+   );
+
+   shake=1.3;
+
+   const distance=player.position.distanceTo(
+    boss.position
+   );
+
+   // ATTACK RANGE
+
+   if(distance<30){
+
+    if(parryTime>0){
+
+     // PERFECT PARRY!
+
+     $("message").textContent="PERFECT PARRY!";
+     $("message").style.color="#00ffff";
+
+     damageBoss(90);
+
+     burst(
+      player.position.clone().add(
+       new THREE.Vector3(0,1,0)
+      ),
+      0x00ffff,45,12
+     );
+
+     slowmo=.35;
+
+     setTimeout(()=>{
+      slowmo=1;
+     },650);
+
+    }else{
+
+     damagePlayer(
+      phase===3?30:20
+     );
+
+    }
+
+   }
+  }
+ }
+
+ // SLAM RECOVERY
+
+ if(bossState==="slam"){
+
+  arms[1].rotation.x=.5;
+
+  if(bossTimer<=0){
+
+   arms[1].rotation.x=0;
+
+   bossState="idle";
+
+   bossTimer=phase===3?1.5:2.5;
+
+   $("message").textContent=
+    phase===3?
+    "HE IS ANGRY":
+    "THE FIGHT CONTINUES";
+
+   $("message").style.color="white";
+  }
+ }
+}
+
+// PHASE TRANSITIONS
+
+const originalDamageBoss=damageBoss;
+
+function endGame(win){
+
+ if(gameOver)return;
+
+ gameOver=true;
+
+ if(document.pointerLockElement){
+  document.exitPointerLock();
+ }
+
+ $("ending").style.display="flex";
+
+ $("endingTitle").textContent=
+  win?"VICTORY":"GAME OVER";
+
+ $("endingTitle").style.color=
+  win?"#00eaff":"#ff164e";
+
+ $("endingText").textContent=win?
+  "THE SAUCE GOD HAS BEEN DEFEATED. THE SHAWARMA IS SAVED.":
+  "THE UNIVERSE HAS BEEN SAUCED.";
+}
+
+// MAIN GAME LOOP
+
+let previousTime=performance.now();
+
+function finalAnimate(now){
+
+ requestAnimationFrame(finalAnimate);
+
+ let dt=Math.min(
+  (now-previousTime)/1000,
+  .05
+ );
+
+ previousTime=now;
+
+ if(gameStarted&&!gameOver){
+
+  dt*=slowmo;
+
+  fightTime+=dt;
+
+  // PLAYER
+
+  updatePlayer(dt);
+
+  // BOSS
+
+  updateBoss(dt);
+
+  // PARTICLES
+
+  updateParticles(dt);
+
+  // CAMERA
+
+  updateCamera(dt);
+
+  // EFFECTS
+
+  updateEffects(dt);
+
+  // ARENA LIGHTING
+
+  redLight.intensity=
+   phase===3?
+   170+Math.sin(now*.008)*30:
+   100;
+
+  // BOSS SCALE IN FINAL PHASE
+
+  const targetScale=phase===3?1.12:1;
+
+  boss.scale.lerp(
+   new THREE.Vector3(
+    targetScale,targetScale,targetScale
+   ),
+   Math.min(1,dt*2)
+  );
+
+  // PLAYER ANIMATION
+
+  playerBody.position.y=
+   1+Math.sin(now*.006)*.035;
+
+  playerGlow.material.emissiveIntensity=
+   1+Math.sin(now*.01)*.6;
+
+  // HUD ENERGY INDICATORS
+
+  const abilityBoxes=
+   document.querySelectorAll(".ability");
+
+  if(abilityBoxes.length>=2){
+
+   abilityBoxes[0].style.opacity=
+    energy>=20?1:.4;
+
+   abilityBoxes[1].style.opacity=
+    energy>=60?1:.4;
+  }
+
+  // PHASE ANNOUNCEMENTS
+
+  if(phase===2){
+   $("bossName").textContent="THE SAUCE GOD // ANGRY";
+  }
+
+  if(phase===3){
+   $("bossName").textContent="THE SAUCE GOD // APOCALYPSE";
+  }
+
+  // HUD
+
+  updateHUD();
+ }
+
+ renderer.render(scene,camera);
+}
+
+// FINAL CAMERA POSITION
+
+camera.position.set(0,7,22);
+camera.lookAt(0,7,-5);
+
+// START FINAL LOOP
+
+updateHUD();
+requestAnimationFrame(finalAnimate);
+
+// ==========================================
+// END OF GLITCH: THE LAST PIXEL
+// ==========================================
